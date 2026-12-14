@@ -9,7 +9,7 @@ I'm Santiago, and I'm learning software engineering by building things. My focus
 ## `> currently building`
 
 <p align="center">
-  <img src="assets/terminal.svg" width="900" alt="Currently building: C++ fundamentals toward USACO Silver, Advent of Code 2026, a LiDAR motion detector, and RoboBoat tooling.">
+  <img src="assets/terminal.svg" width="900" alt="Currently building: C++ fundamentals toward USACO Silver, Advent of Code 2026, a LiDAR motion detector, and training images for a RoboBoat detector.">
 </p>
 
 [C++ practice](https://github.com/santiagoemilio73/Learning-) · [Advent of Code 2026](https://github.com/santiagoemilio73/Advent-of-Code-2026) · [LiDAR](https://github.com/santiagoemilio73/LiDAR)
@@ -20,15 +20,15 @@ I'm Santiago, and I'm learning software engineering by building things. My focus
   <a href="https://github.com/santiagoemilio73/LiDAR"><img src="assets/project-card-lidar.svg" width="410" alt="LiDAR (prototype): ROS 2 Jazzy node that separates static and moving points from a VLP-16. Python, NumPy."></a>
   <a href="https://github.com/santiagoemilio73/Learning-"><img src="assets/project-card-learning.svg" width="410" alt="Learning- (ongoing): C++ practice repo and roadmap toward USACO Silver."></a>
   <a href="https://github.com/santiagoemilio73/JameGam"><img src="assets/project-card-jamegam.svg" width="410" alt="JameGam (prototype): Little Guy, a canvas platformer. JavaScript, HTML, CSS."></a>
-  <a href="https://github.com/santiagoemilio73/status_light"><img src="assets/project-card-status-light.svg" width="410" alt="status_light (experiment): serial controller for a RoboBoat status light. Python, pyserial."></a>
+  <a href="https://github.com/santiagoemilio73/crane_sim/tree/vision-dataset"><img src="assets/project-card-crane-sim.svg" width="410" alt="crane_sim (ongoing): a team Unity and ROS 2 robot simulator. My part: auto-labelled sim images for training a RoboBoat detector."></a>
 </p>
 
 ## `> stack`
 
 | Area | What I've used |
 | :-- | :-- |
-| **Languages** | C++ · Python · Java · JavaScript · HTML/CSS · Shell · Lua |
-| **Frameworks & libraries** | ROS 2 (`rclpy`) · NumPy · pyqtgraph · pyserial · HTML Canvas |
+| **Languages** | C++ · Python · C# · Java · JavaScript · HTML/CSS · Shell · Lua |
+| **Frameworks & libraries** | ROS 2 (`rclpy`) · NumPy · pyqtgraph · pyserial · HTML Canvas · Unity |
 | **Developer tools** | Git · GitHub · VS Code · Docker · colcon |
 | **Operating systems** | Linux (Arch) |
 | **Robotics & engineering** | ROS 2 Jazzy · RViz2 · Velodyne VLP-16 · serial devices |

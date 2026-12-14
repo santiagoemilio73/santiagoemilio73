@@ -34,10 +34,10 @@ PROJECTS = [
      ["Little Guy: a canvas platformer with", "shooting, a first level and a saved",
       "best time. Hack Club sponsored."],
      "JavaScript · HTML · CSS"),
-    ("status-light", "status_light", "EXPERIMENT",
-     ["Keyboard controller that drives a", "RoboBoat status light over serial,",
-      "with radar, sonar and draw modes."],
-     "Python · pyserial"),
+    ("crane-sim", "crane_sim", "ONGOING",
+     ["Team Unity + ROS 2 robot simulator.", "My part: auto-labelled sim images",
+      "for training a RoboBoat detector."],
+     "Python · C# · Unity · ROS 2"),
 ]
 
 
@@ -173,7 +173,7 @@ def terminal():
         ("[cpp]", "working from fundamentals toward USACO Silver"),
         ("[aoc]", "Advent of Code 2026 in C++, day 1 is up"),
         ("[lidar]", "separating moving objects from a static room"),
-        ("[roboboat]", "tooling for an autonomous surface vehicle"),
+        ("[roboboat]", "labelled sim images to train the boat's detector"),
     ]
     body = f'<path d="M1 38H899" stroke="{LINE}"/>'
     body += "".join(f'<circle cx="{x}" cy="20" r="5" fill="{c}"/>'
@@ -210,11 +210,11 @@ def icon(slug):
         return (f'<path d="M352 174H398" stroke="{DIM}" stroke-width="2"/>'
                 f'<rect x="360" y="160" width="9" height="13" rx="2" fill="{CYAN}" class="hop"/>'
                 f'<rect x="374" y="164" width="6" height="2" fill="{GREEN}" class="shot"/>')
-    return "".join(
-        f'<circle cx="{360 + col * 9}" cy="{154 + row * 9}" r="3" '
-        f'fill="{GREEN if (row + col) % 2 else CYAN}" class="i" '
-        f'style="animation-delay:{(row + col) * .18:.2f}s"/>'
-        for row in range(3) for col in range(5))
+    # A boat bobbing on a scrolling wake.
+    return (f'<g class="bob"><path d="M362 164H390L384 172H368Z" fill="{CYAN}"/>'
+            f'<path d="M375 164V152L385 160H375" fill="{GREEN}"/></g>'
+            f'<path d="M352 176q6 -4 12 0t12 0t12 0t12 0" fill="none" stroke="{DIM}" '
+            f'stroke-width="1.5" class="i"/>')
 
 
 def cards():
@@ -238,6 +238,7 @@ def cards():
             ".trace{animation:r 6s linear infinite}@keyframes r{to{stroke-dashoffset:-100}}"
             ".i{animation:i 1.8s ease-in-out infinite}@keyframes i{50%{opacity:.2}}"
             ".hop{animation:h 1.4s ease-in-out infinite}@keyframes h{50%{transform:translateY(-14px)}}"
+            ".bob{animation:o 2s ease-in-out infinite}@keyframes o{50%{transform:translateY(-4px)}}"
             ".shot{animation:s 1.4s linear infinite}@keyframes s{to{transform:translateX(22px);opacity:0}}")
 
 
