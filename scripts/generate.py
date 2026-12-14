@@ -4,6 +4,7 @@
 Standard library only. Set GITHUB_TOKEN to avoid the anonymous API rate limit.
 """
 import json
+import math
 import os
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -96,74 +97,148 @@ def svg(name, width, height, title, body, style=""):
     (ASSETS / name).write_text(markup, encoding="utf-8")
 
 
+def waves(width, y, colour, opacity, seconds, height=7):
+    """A seamless scrolling wake; the path is one period (120px) wider than the image."""
+    d = f"M-120 {y}" + f"q30 {-height} 60 0t60 0" * (width // 120 + 2)
+    return (f'<path d="{d}" fill="none" stroke="{colour}" stroke-width="1.5" opacity="{opacity}">'
+            f'<animateTransform attributeName="transform" type="translate" from="0 0" '
+            f'to="120 0" dur="{seconds}s" repeatCount="indefinite"/></path>')
+
+
+def radar(cx, cy, r, seconds=4):
+    """Illustration of the LiDAR project: fixed returns in green, a moving cluster in cyan."""
+    def at(angle, distance):
+        a = math.radians(angle)
+        return cx + distance * math.cos(a), cy + distance * math.sin(a)
+
+    out = "".join(f'<circle cx="{cx}" cy="{cy}" r="{r * k / 3:.0f}" fill="none" stroke="{LINE}"/>'
+                  for k in (1, 2, 3))
+    out += f'<path d="M{cx - r} {cy}H{cx + r}M{cx} {cy - r}V{cy + r}" stroke="{LINE}"/>'
+    # The sweep: a fan of thin wedges that fades out behind the leading edge.
+    fan = ""
+    for i in range(14):
+        (x1, y1), (x2, y2) = at(-5 * (i + 1), r), at(-5 * i, r)
+        fan += (f'<path d="M{cx} {cy}L{x1:.1f} {y1:.1f}A{r} {r} 0 0 1 {x2:.1f} {y2:.1f}Z" '
+                f'fill="{GREEN}" opacity="{.34 * (1 - i / 14):.3f}"/>')
+    fan += f'<path d="M{cx} {cy}H{cx + r}" stroke="{GREEN}" stroke-width="2"/>'
+    out += (f'<g>{fan}<animateTransform attributeName="transform" type="rotate" '
+            f'from="0 {cx} {cy}" to="360 {cx} {cy}" dur="{seconds}s" repeatCount="indefinite"/></g>')
+    # Static returns (two walls of a room) light up as the sweep passes them.
+    walls = [(a, 82 / abs(math.cos(math.radians(a - 205)))) for a in range(172, 240, 6)]
+    walls += [(a, 78 / abs(math.cos(math.radians(a - 25)))) for a in range(2, 56, 6)]
+    for angle, distance in walls:
+        x, y = at(angle, min(distance, r - 6))
+        out += (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.6" fill="{GREEN}" class="ping" '
+                f'style="animation-delay:{angle / 360 * seconds - seconds:.2f}s"/>')
+    blob = "".join(f'<circle cx="{cx + dx}" cy="{cy + dy}" r="3" fill="{CYAN}"/>'
+                   for dx, dy in [(0, 0), (7, -4), (6, 5), (13, 1), (-3, 7)])
+    out += (f'<g transform="translate(-10 -48)">{blob}<animateTransform attributeName="transform" '
+            'type="translate" values="-48 -34;30 -52;44 24;-6 50;-52 14;-48 -34" dur="14s" '
+            'repeatCount="indefinite"/></g>')
+    return out + f'<circle cx="{cx}" cy="{cy}" r="4" fill="{TEXT}"/>'
+
+
 def header():
-    grid = "".join(f'<path d="M{x} 1V259" />' for x in range(40, 900, 40))
-    grid += "".join(f'<path d="M1 {y}H899" />' for y in range(40, 260, 40))
-    route = "M560 196 C610 196 610 92 668 92 S735 168 782 150 S820 60 858 64"
-    buoys = "".join(
-        f'<circle cx="{x}" cy="{y}" r="5" fill="{c}" class="blink" '
-        f'style="animation-delay:{d}s"/>'
-        for x, y, c, d in [(668, 92, GREEN, 0), (782, 150, CYAN, .8), (858, 64, GREEN, 1.6)])
+    grid = "".join(f'<path d="M{x} 1V299"/>' for x in range(40, 900, 40))
+    grid += "".join(f'<path d="M1 {y}H899"/>' for y in range(40, 300, 40))
     body = (
+        '<defs><clipPath id="frame"><rect width="900" height="300" rx="12"/></clipPath>'
+        f'<linearGradient id="shine" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="240" y2="0" '
+        f'spreadMethod="reflect"><stop offset="0" stop-color="{GREEN}"/>'
+        f'<stop offset="1" stop-color="{CYAN}"/><animateTransform attributeName="gradientTransform" '
+        'type="translate" from="0 0" to="480 0" dur="6s" repeatCount="indefinite"/></linearGradient>'
+        '</defs><g clip-path="url(#frame)">'
         f'<g stroke="{LINE}" stroke-width=".6" opacity=".55">{grid}</g>'
-        + text(48, 58, "~/santiago $ whoami", 14, DIM)
-        + text(46, 130, "SANTIAGO", 56, TEXT, 'font-weight="700" textLength="300"')
-        + text(346, 130, ".DEV", 56, GREEN, 'font-weight="700" textLength="150"')
-        + f'<rect x="504" y="88" width="14" height="46" fill="{GREEN}" class="cursor"/>'
-        + text(48, 172, "Learning to build software that moves real things.", 16, TEXT)
-        + text(48, 216, "C++  /  PYTHON  /  ROS 2  /  LINUX", 13, CYAN, 'letter-spacing="2"')
-        + f'<path d="{route}" fill="none" stroke="{LINE}" stroke-width="2"/>'
-        + f'<path d="{route}" fill="none" stroke="{CYAN}" stroke-width="2" '
-          'stroke-dasharray="6 10" class="flow"/>'
-        + buoys
-        + f'<circle r="6" fill="{TEXT}"><animateMotion dur="9s" repeatCount="indefinite" '
-          f'path="{route}"/></circle>'
+        + waves(900, 262, CYAN, .45, 5) + waves(900, 274, GREEN, .3, 7)
+        + waves(900, 287, CYAN, .18, 9)
+        + text(48, 62, "~/santiago $ whoami", 14, DIM)
+        + text(46, 134, "SANTIAGO", 56, TEXT, 'font-weight="700" textLength="300"')
+        + text(346, 134, ".DEV", 56, "url(#shine)", 'font-weight="700" textLength="150"')
+        + f'<rect x="504" y="92" width="14" height="46" fill="{GREEN}" class="cursor"/>'
+        + text(48, 176, "Learning to build software that moves real things.", 16, TEXT)
+        + text(48, 218, "C++  /  PYTHON  /  ROS 2  /  LINUX", 13, CYAN, 'letter-spacing="2"')
+        + radar(728, 132, 108)
+        + '</g>'
     )
-    svg("header.svg", 900, 260, "SANTIAGO.DEV: learning to build software that moves real things",
+    svg("header.svg", 900, 300, "SANTIAGO.DEV: learning to build software that moves real things",
         body,
         ".cursor{animation:b 1.1s steps(1) infinite}@keyframes b{50%{opacity:0}}"
-        ".flow{animation:f 1.6s linear infinite}@keyframes f{to{stroke-dashoffset:-32}}"
-        ".blink{animation:p 2.4s ease-in-out infinite}@keyframes p{50%{opacity:.3}}")
+        ".ping{opacity:.55;animation:p 4s linear infinite}"
+        "@keyframes p{0%{opacity:1}60%,100%{opacity:.18}}")
 
 
 def terminal():
     rows = [
         ("$ cat now.log", None),
-        ("[cpp]      ", "working from fundamentals toward USACO Silver"),
-        ("[aoc]      ", "Advent of Code 2026 in C++, day 1 is up"),
-        ("[lidar]    ", "separating moving objects from a static room"),
-        ("[roboboat] ", "tooling for an autonomous surface vehicle"),
+        ("[cpp]", "working from fundamentals toward USACO Silver"),
+        ("[aoc]", "Advent of Code 2026 in C++, day 1 is up"),
+        ("[lidar]", "separating moving objects from a static room"),
+        ("[roboboat]", "tooling for an autonomous surface vehicle"),
     ]
     body = f'<path d="M1 38H899" stroke="{LINE}"/>'
     body += "".join(f'<circle cx="{x}" cy="20" r="5" fill="{c}"/>'
                     for x, c in [(22, LINE), (40, CYAN), (58, GREEN)])
     body += text(450, 25, "currently-building", 12, DIM, 'text-anchor="middle"')
     for i, (tag, message) in enumerate(rows):
-        line = (text(28, 72 + i * 28, tag, 14, GREEN if message else DIM,
-                     'xml:space="preserve"'))
+        y = 72 + i * 28
+        body += text(28, y, tag, 14, GREEN if message else DIM)
         if message:
-            line += text(134, 72 + i * 28, message, 14)
-        body += f'<g class="row" style="animation-delay:{i * .35}s">{line}</g>'
-    svg("terminal.svg", 900, 205, "Currently building: " +
+            body += text(134, y, message, 14)
+        # A background-coloured cover slides off to the right, so the line appears typed.
+        body += (f'<rect x="24" y="{y - 16}" width="640" height="22" fill="{BG}" class="type" '
+                 f'style="animation-delay:{.3 + i * .9:.1f}s"/>')
+    y = 72 + len(rows) * 28
+    body += text(28, y, "$", 14, DIM)
+    body += f'<rect x="44" y="{y - 13}" width="9" height="16" fill="{GREEN}" class="cursor"/>'
+    svg("terminal.svg", 900, 232, "Currently building: " +
         "; ".join(m for _, m in rows if m), body,
-        ".row{animation:in .5s ease-out backwards}@keyframes in{from{opacity:0}}")
+        ".type{transform-box:fill-box;transform-origin:100% 0;transform:scaleX(0);"
+        "animation:t .8s steps(32) backwards}@keyframes t{from{transform:scaleX(1)}}"
+        ".cursor{animation:b 1.1s steps(1) infinite}@keyframes b{50%{opacity:0}}")
+
+
+def icon(slug):
+    """A small animated mark in the bottom-right corner of each project card."""
+    if slug == "lidar":
+        return "".join(
+            f'<circle cx="382" cy="162" r="{r}" fill="none" stroke="{CYAN}" class="i" '
+            f'style="animation-delay:{i * .3}s"/>' for i, r in enumerate((3, 8, 13)))
+    if slug == "learning":
+        return (text(372, 168, "</>", 16, GREEN, 'text-anchor="middle"')
+                + f'<rect x="388" y="155" width="7" height="15" fill="{GREEN}" class="i"/>')
+    if slug == "jamegam":
+        return (f'<path d="M352 174H398" stroke="{DIM}" stroke-width="2"/>'
+                f'<rect x="360" y="160" width="9" height="13" rx="2" fill="{CYAN}" class="hop"/>'
+                f'<rect x="374" y="164" width="6" height="2" fill="{GREEN}" class="shot"/>')
+    return "".join(
+        f'<circle cx="{360 + col * 9}" cy="{154 + row * 9}" r="3" '
+        f'fill="{GREEN if (row + col) % 2 else CYAN}" class="i" '
+        f'style="animation-delay:{(row + col) * .18:.2f}s"/>'
+        for row in range(3) for col in range(5))
 
 
 def cards():
-    for slug, repo, status, lines, tech in PROJECTS:
+    for n, (slug, repo, status, lines, tech) in enumerate(PROJECTS):
         colour = GREEN if status == "ONGOING" else CYAN
         pill = len(status) * 7.5 + 20
         body = (
-            f'<rect x="1" y="1" width="418" height="3" fill="{colour}" opacity=".8"/>'
+            f'<rect x="1.5" y="1.5" width="417" height="182" rx="11" fill="none" stroke="{colour}" '
+            f'stroke-width="2" pathLength="100" stroke-dasharray="18 82" class="trace" '
+            f'style="animation-delay:{-n * 1.5}s"/>'
             + text(22, 40, repo, 19, TEXT, 'font-weight="700"')
             + f'<rect x="{398 - pill}" y="23" width="{pill}" height="22" rx="11" '
               f'fill="{PANEL}" stroke="{colour}"/>'
             + text(398 - pill / 2, 38, status, 11, colour, 'text-anchor="middle"')
             + "".join(text(22, 74 + i * 21, line, 13.5, DIM) for i, line in enumerate(lines))
-            + f'<path d="M22 140H398" stroke="{LINE}"/>'
-            + text(22, 165, tech, 12.5, GREEN)
+            + f'<path d="M22 138H398" stroke="{LINE}"/>'
+            + text(22, 166, tech, 12.5, GREEN)
+            + icon(slug)
         )
-        svg(f"project-card-{slug}.svg", 420, 185, f"{repo} ({status.lower()})", body)
+        svg(f"project-card-{slug}.svg", 420, 185, f"{repo} ({status.lower()})", body,
+            ".trace{animation:r 6s linear infinite}@keyframes r{to{stroke-dashoffset:-100}}"
+            ".i{animation:i 1.8s ease-in-out infinite}@keyframes i{50%{opacity:.2}}"
+            ".hop{animation:h 1.4s ease-in-out infinite}@keyframes h{50%{transform:translateY(-14px)}}"
+            ".shot{animation:s 1.4s linear infinite}@keyframes s{to{transform:translateX(22px);opacity:0}}")
 
 
 def analytics(data, now):
@@ -176,7 +251,8 @@ def analytics(data, now):
         body += (text(28, y, name, 13)
                  + f'<rect x="134" y="{y - 10}" width="220" height="10" rx="5" fill="{PANEL}"/>'
                  + f'<rect x="134" y="{y - 10}" width="{max(share * 220, 4):.1f}" height="10" '
-                   f'rx="5" fill="{GREEN if i % 2 == 0 else CYAN}"/>'
+                   f'rx="5" fill="{GREEN if i % 2 == 0 else CYAN}" class="gx" '
+                   f'style="animation-delay:{i * .15:.2f}s"/>'
                  + text(408, y, f"{share:.0%}", 12, DIM, 'text-anchor="end"'))
 
     monday = (now - timedelta(days=now.weekday())).date()
@@ -190,7 +266,8 @@ def analytics(data, now):
     for i, count in enumerate(counts):
         x, h = 480 + i * 33, max(count / peak * 100, 2)
         body += (f'<rect x="{x}" y="{188 - h:.1f}" width="22" height="{h:.1f}" rx="3" '
-                 f'fill="{GREEN if count else LINE}"/>')
+                 f'fill="{GREEN if count else LINE}" class="gy" '
+                 f'style="animation-delay:{i * .08:.2f}s"/>')
         if count:
             body += text(x + 11, 182 - h, str(count), 10, DIM, 'text-anchor="middle"')
     body += text(480, 207, f"{starts[0]:%b %d}", 10, DIM)
@@ -199,11 +276,15 @@ def analytics(data, now):
                  f"updated {now:%Y-%m-%d}", 11, DIM)
     summary = ", ".join(f"{n} {s / total:.0%}" for n, s in top)
     svg("analytics.svg", 900, 245,
-        f"Languages: {summary}. Public commits in the last {WEEKS} weeks: {sum(counts)}", body)
+        f"Languages: {summary}. Public commits in the last {WEEKS} weeks: {sum(counts)}", body,
+        ".gx,.gy{transform-box:fill-box}.gx{transform-origin:0 0;animation:x 1.2s ease-out backwards}"
+        ".gy{transform-origin:0 100%;animation:y 1s ease-out backwards}"
+        "@keyframes x{from{transform:scaleX(0)}}@keyframes y{from{transform:scaleY(0)}}")
 
 
 def footer():
-    body = (text(28, 37, "santiago@dev:~$", 14, GREEN, 'textLength="126"')
+    body = (waves(900, 50, CYAN, .3, 6, 5)
+            + text(28, 37, "santiago@dev:~$", 14, GREEN, 'textLength="126"')
             + text(166, 37, "exit  # thanks for stopping by", 14, DIM)
             + f'<rect x="430" y="24" width="9" height="17" fill="{GREEN}" class="c"/>')
     svg("footer.svg", 900, 60, "Terminal sign-off: thanks for stopping by", body,

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/header.svg" width="900" alt="SANTIAGO.DEV: learning to build software that moves real things. C++, Python, ROS 2, Linux.">
+  <img src="assets/header.svg" width="900" alt="SANTIAGO.DEV: learning to build software that moves real things. C++, Python, ROS 2, Linux. A radar sweep picks out a moving object in a room.">
 </p>
 
 ## `> about`
